@@ -1,4 +1,7 @@
-// funcao que carrega os produtos e monta os card
+/************ variaveis de ambiente ***************/
+let produtoSelecionado = null;
+
+/************* funcao que carrega os produtos e monta os card ***************/
 async function carregarProdutos(termo = '', categoria = '') {
     const container = document.getElementById("lista-produtos");
 
@@ -37,9 +40,7 @@ async function carregarProdutos(termo = '', categoria = '') {
                         <h3 class="product-title">${produto.title}</h3>
                         <p class="product-description">${produto.description}</p>
                         <div class="product-price">${precoFormatado}</div>
-                        <button class="btn-buy" data-name="${produto.title}" data-price="${produto.price}">
-                            Comprar Agora
-                        </button>
+                        <button class="btn-buy" data-name="${produto.title}" data-price="${produto.price}" data-image="${produto.thumbnail}">Compre Agora</button>
                     </div>
                 </div>
             </div>`;
@@ -133,6 +134,73 @@ async function carregarCategorias() {
         });
     });
 }
+
+/************** Pega o click do botao comprar ***************/
+
+document.addEventListener("click", function(event) {
+
+    const botao = event.target.closest(".btn-buy");
+
+    if (!botao) return;
+
+    // Recupera os dados do produto
+    const nome = botao.dataset.name;
+    const preco = Number(botao.dataset.price);
+    const imagem = botao.dataset.image;
+
+    // Guarda o produto selecionado
+    produtoSelecionado = {
+        nome: nome,
+        preco: preco,
+        imagem: imagem
+    };
+
+    // Preenche o modal
+    document.getElementById("nome-produto-modal").textContent = nome;
+
+    document.getElementById("preco-produto-modal").textContent =
+        preco.toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+
+    // Carrega a imagem
+    document.getElementById("imagem-produto-modal").src = imagem;
+
+    // Abre o modal
+    const modal = new bootstrap.Modal(
+        document.getElementById("modalCompra")
+    );
+
+    modal.show();
+
+});
+
+/************* Botão finalizar compra *************/
+
+// link da api de QRcode - https://goqr.me/api/
+document.getElementById("btn-finalizar-compra").addEventListener("click", function() {
+
+    // Recupera os dados do produto
+    const nome = produtoSelecionado.nome;
+    const preco = produtoSelecionado.preco;
+
+    // Monta o conteúdo do QR Code
+    const dadosQR = `Produto: ${nome} | Preço: R$ ${preco.toFixed(2)}`;
+
+    // Codifica o conteúdo
+    const conteudoQR = encodeURIComponent(dadosQR);
+
+    // Monta a URL da API
+    const urlQR = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${conteudoQR}`;
+
+    // Define a imagem do QR Code
+    document.getElementById("qrcode-produto").src = urlQR;
+
+    // Exibe o QR Code
+    document.getElementById("area-qrcode").classList.remove("d-none");
+
+});
 
 // Inicializa categorias e produtos
 carregarCategorias();
