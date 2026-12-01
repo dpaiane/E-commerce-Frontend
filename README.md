@@ -39,3 +39,4 @@ cd nome-pasta
 
 Execute o index.html
 ```
+### Você pode acessar o projeto pelo link [TucanStore](https://tucanecomerce.vercel.app/)
