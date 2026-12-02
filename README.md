@@ -33,10 +33,10 @@ O projeto nasceu do interesse em explorar na prática os conceitos fundamentais 
 
 1. Clone este repositório:
 ```bash
-git clone [https://github.com/seu-usuario/nome-do-repositorio.git](https://github.com/seu-usuario/nome-do-repositorio.git)
+git clone [https://github.com/dpaiane/E-commerce-Frontend.git](https://github.com/dpaiane/E-commerce-Frontend.git)
 
 cd nome-pasta
 
-Execute o index.html
+Abra o arquivo com o navegador ou use vscode com a extensão live server.
 ```
-### Você pode acessar o projeto pelo link [TucanStore](https://tucanecomerce.vercel.app/)
+### Você pode acessar o projeto em produção pelo link [TucanStore](https://tucanecomerce.vercel.app/)
