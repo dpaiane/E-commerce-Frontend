@@ -342,6 +342,283 @@ if (btnFinalizarPedido) {
     });
 }
 
+/************** Execução do modal dos gráficos da api chart js ******************/
+document.addEventListener("DOMContentLoaded", () => {
+    const modalEl = document.getElementById("modalDetalhesCatalogo");
+    const btnDetalhes = document.getElementById("btnDetalhesGrafico");
+    const statusEl = document.getElementById("statusGraficosCatalogo");
+
+    if (!modalEl || typeof Chart === "undefined") return;
+
+    const instanciasGraficos = {
+        rating: null,
+        quantidade: null,
+        precoMedio: null
+    };
+
+    const paletaCores = [
+        "rgba(13, 110, 253, 0.75)",
+        "rgba(25, 135, 84, 0.75)",
+        "rgba(255, 193, 7, 0.85)",
+        "rgba(220, 53, 69, 0.75)",
+        "rgba(111, 66, 193, 0.75)",
+        "rgba(13, 202, 240, 0.75)",
+        "rgba(253, 126, 20, 0.75)",
+        "rgba(32, 201, 151, 0.75)"
+    ];
+
+    function gerarCores(quantidade) {
+        return Array.from({ length: quantidade }, (_, i) => paletaCores[i % paletaCores.length]);
+    }
+
+    let produtosEmMemoria = Array.isArray(window.produtosCatalogo)
+        ? window.produtosCatalogo
+        : [];
+
+    async function obterProdutos() {
+        if (Array.isArray(window.produtosCatalogo) && window.produtosCatalogo.length > 0) {
+            produtosEmMemoria = window.produtosCatalogo;
+            return produtosEmMemoria;
+        }
+
+        if (produtosEmMemoria.length > 0) {
+            return produtosEmMemoria;
+        }
+
+        const resposta = await fetch("https://dummyjson.com/products?limit=100");
+        if (!resposta.ok) {
+            throw new Error(`Falha ao carregar produtos (${resposta.status})`);
+        }
+
+        const dados = await resposta.json();
+        produtosEmMemoria = Array.isArray(dados.products) ? dados.products : [];
+        window.produtosCatalogo = produtosEmMemoria;
+        return produtosEmMemoria;
+    }
+
+    function destruirGrafico(chave) {
+        if (instanciasGraficos[chave]) {
+            instanciasGraficos[chave].destroy();
+            instanciasGraficos[chave] = null;
+        }
+    }
+
+    function mostrarStatus(mensagem, tipo = "info") {
+        if (!statusEl) return;
+        statusEl.textContent = mensagem;
+        statusEl.className = `alert alert-${tipo}`;
+    }
+
+    function esconderStatus() {
+        if (!statusEl) return;
+        statusEl.textContent = "";
+        statusEl.className = "alert alert-info d-none";
+    }
+
+    function calcularMetricas(produtos) {
+        // 1. Top 5 produtos por rating
+        const topRating = [...produtos]
+            .filter((item) => typeof item.rating === "number")
+            .sort((a, b) => b.rating - a.rating)
+            .slice(0, 5);
+
+        // 2 e 3. Agrupamento por categoria já traduzida
+        const mapaCategorias = new Map();
+
+        for (const produto of produtos) {
+            const categoriaTraduzida = traduzirCategoria(produto.category);
+            const preco = Number(produto.price) || 0;
+
+            if (!mapaCategorias.has(categoriaTraduzida)) {
+                mapaCategorias.set(categoriaTraduzida, {
+                    quantidade: 0,
+                    somaPreco: 0
+                });
+            }
+
+            const grupo = mapaCategorias.get(categoriaTraduzida);
+            grupo.quantidade += 1;
+            grupo.somaPreco += preco;
+        }
+
+        const categorias = Array.from(mapaCategorias.keys());
+        const quantidadesPorCategoria = categorias.map((cat) => mapaCategorias.get(cat).quantidade);
+        const precosMediosPorCategoria = categorias.map((cat) => {
+            const { quantidade, somaPreco } = mapaCategorias.get(cat);
+            return quantidade > 0 ? Number((somaPreco / quantidade).toFixed(2)) : 0;
+        });
+
+        return {
+            topRating,
+            categorias,
+            quantidadesPorCategoria,
+            precosMediosPorCategoria
+        };
+    }
+
+    function renderizarGraficos(produtos) {
+        const {
+            topRating,
+            categorias,
+            quantidadesPorCategoria,
+            precosMediosPorCategoria
+        } = calcularMetricas(produtos);
+
+        // Gráfico 1: Produtos com maior rating (Top 5)
+        destruirGrafico("rating");
+        const ctxRating = document.getElementById("graficoMaiorRating");
+        if (ctxRating) {
+            instanciasGraficos.rating = new Chart(ctxRating, {
+                type: "bar",
+                data: {
+                    labels: topRating.map((p) => p.title),
+                    datasets: [
+                        {
+                            label: "Rating (0 a 5)",
+                            data: topRating.map((p) => p.rating),
+                            backgroundColor: gerarCores(topRating.length),
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 5
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico 2: Quantidade de produtos por categoria
+        destruirGrafico("quantidade");
+        const ctxQtd = document.getElementById("graficoQtdCategoria");
+        if (ctxQtd) {
+            instanciasGraficos.quantidade = new Chart(ctxQtd, {
+                type: "doughnut",
+                data: {
+                    labels: categorias,
+                    datasets: [
+                        {
+                            label: "Quantidade de produtos",
+                            data: quantidadesPorCategoria,
+                            backgroundColor: gerarCores(categorias.length),
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true
+                }
+            });
+        }
+
+        // Gráfico 3: Preço médio por categoria
+        destruirGrafico("precoMedio");
+        const ctxPreco = document.getElementById("graficoPrecoMedioCategoria");
+        if (ctxPreco) {
+            instanciasGraficos.precoMedio = new Chart(ctxPreco, {
+                type: "bar",
+                data: {
+                    labels: categorias,
+                    datasets: [
+                        {
+                            label: "Preço médio",
+                            data: precosMediosPorCategoria,
+                            backgroundColor: gerarCores(categorias.length),
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // Evento principal ao abrir o modal do Bootstrap
+    modalEl.addEventListener("shown.bs.modal", async () => {
+        try {
+            mostrarStatus("Carregando dados para os gráficos...", "info");
+            const produtos = await obterProdutos();
+
+            if (!produtos.length) {
+                mostrarStatus("Nenhum produto encontrado para gerar os gráficos.", "warning");
+                return;
+            }
+
+            esconderStatus();
+            renderizarGraficos(produtos);
+        } catch (erro) {
+            mostrarStatus(`Não foi possível carregar os gráficos: ${erro.message}`, "danger");
+        }
+    });
+
+    // Limpa os gráficos quando o modal é fechado
+    modalEl.addEventListener("hidden.bs.modal", () => {
+        destruirGrafico("rating");
+        destruirGrafico("quantidade");
+        destruirGrafico("precoMedio");
+    });
+
+    // Listener no botão "Detalhes" para feedback imediato caso necessário
+    if (btnDetalhes) {
+        btnDetalhes.addEventListener("click", () => {
+            mostrarStatus("Preparando visualização do catálogo...", "info");
+        });
+    }
+});  
+
+/************* Tradução das categorias **************/
+const traducaoCategorias = {
+    "beauty": "Beleza",
+    "fragrances": "Perfumes",
+    "furniture": "Móveis",
+    "groceries": "Mercearia",
+    "home-decoration": "Decoração",
+    "kitchen-accessories": "Utensílios de cozinha",
+    "laptops": "Notebooks",
+    "mens-shirts": "Camisas masculinas",
+    "mens-shoes": "Calçados masculinos",
+    "mens-watches": "Relógios masculinos",
+    "mobile-accessories": "Acessórios para celular",
+    "motorcycle": "Motocicletas",
+    "skin-skincare": "Cuidados com a pele",
+    "smartphones": "Smartphones",
+    "sports-accessories": "Acessórios esportivos",
+    "sunglasses": "Óculos de sol",
+    "tablets": "Tablets",
+    "tops": "Blusas e tops",
+    "vehicle": "Veículos",
+    "womens-dresses": "Vestidos femininos",
+    "womens-shoes": "Calçados femininos",
+    "womens-bags": "Bolsas femininas",
+    "womens-jewellery": "Joias femininas",
+    "womens-watches": "Relógios femininos"
+};
+
+function traduzirCategoria(categoria) {
+    if (!categoria) return "Sem categoria";
+    const chave = String(categoria).trim().toLowerCase();
+    if (traducaoCategorias[chave]) {
+        return traducaoCategorias[chave];
+    }
+    // Fallback legível caso a API retorne alguma categoria nova fora do mapa
+    return chave
+        .replace(/-/g, " ")
+        .replace(/\b\w/g, (letra) => letra.toUpperCase());
+}
+
 // Inicializa funções conforme a página aberta
 carregarCategorias();
 carregarProdutos();
