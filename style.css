@@ -288,7 +288,7 @@ footer {
     transparent
     );
     transform: skewX(-20deg);
-    animation: brilhoPassagem 3.5s infinite;
+    animation: brilhoPassagem 1.5s infinite;
 }
 
 @keyframes brilhoPassagem {

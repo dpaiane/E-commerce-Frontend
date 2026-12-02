@@ -221,9 +221,8 @@ if (btnFinalizarCompra) {
     });
 }
 
-/**************************************************************
- * LÓGICA DA PÁGINA CARRINHO (carrinho.html)
- **************************************************************/
+/************** LÓGICA DA PÁGINA CARRINHO (carrinho.html) ******************/
+
 function renderizarCarrinho() {
     const containerItens = document.getElementById("itens-carrinho");
     const resumoCarrinho = document.getElementById("resumo-carrinho");
