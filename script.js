@@ -725,6 +725,64 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+/************* Mapa da Leaflet com pinos e localização da empresa **********/
+/************* Mapa da Leaflet com pinos e localização da empresa **********/
+document.addEventListener('DOMContentLoaded', () => {
+    const statusTexto = document.getElementById('statusLocalizacao');
+
+    // Coordenadas fixas da empresa (Avenida Brasil)
+    const latEmpresa = -30.001472;
+    const lngEmpresa = -51.191598;
+
+    // 1. Inicializa o mapa já centralizado na empresa
+    const mapa = L.map('mapa').setView([latEmpresa, lngEmpresa], 15);
+
+    // 2. Adiciona a camada visual gratuita do OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(mapa);
+
+    // 3. DECLARAÇÃO DO ÍCONE VERMELHO (era isso que estava faltando!)
+    const iconeDestino = new L.Icon({
+        iconUrl: '/assets/favicon.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [30, 45],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    // 4. Adiciona o pino da empresa imediatamente (garante que apareça mesmo se o GPS falhar)
+    const pinoEmpresa = L.marker([latEmpresa, lngEmpresa], { icon: iconeDestino })
+        .addTo(mapa).bindPopup('<strong>Nossa sede!</strong>').openPopup();
+
+    // 5. Solicita a localização do usuário
+    if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+            (posicao) => {
+                const latUsuario = posicao.coords.latitude;
+                const lngUsuario = posicao.coords.longitude;
+
+                // Adiciona o pino do usuário (azul padrão)
+                L.marker([latUsuario, lngUsuario]).addTo(mapa).bindPopup('<strong>Você está aqui!</strong>').openPopup();
+
+                statusTexto.textContent = 'Localização encontrada com sucesso.';
+            },
+            (erro) => {
+                console.warn('Erro ao obter localização:', erro.message);
+                statusTexto.textContent = 'Não foi possível obter sua localização, mas nossa sede está marcada no mapa.';
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            }
+        );
+    } else {
+        statusTexto.textContent = 'Seu navegador não suporta geolocalização.';
+    }
+});
 // Inicializa funções conforme a página aberta
 carregarCategorias();
 carregarProdutos();
