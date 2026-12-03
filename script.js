@@ -618,6 +618,113 @@ function traduzirCategoria(categoria) {
         .replace(/\b\w/g, (letra) => letra.toUpperCase());
 }
 
+/************************** Calculo do frete ***************************/
+document.addEventListener('DOMContentLoaded', () => {
+    const btnCalculoFrete = document.getElementById('btnCalculoFrete');
+    const modalElement = document.getElementById('modalCalculoFrete');
+    const formCep = document.getElementById('formCep');
+    const inputCep = document.getElementById('inputCep');
+    const btnBuscarCep = document.getElementById('btnBuscarCep');
+    const feedbackCep = document.getElementById('feedbackCep');
+    const resultadoEndereco = document.getElementById('resultadoEndereco');
+    const textoEndereco = document.getElementById('textoEndereco');
+    const opcoesFrete = document.getElementById('opcoesFrete');
+
+    // 1. Garante o foco no input assim que o modal terminar de abrir
+    modalElement.addEventListener('shown.bs.modal', () => {
+        inputCep.focus();
+    });
+
+    // Opcional: Limpar dados ao fechar o modal
+    modalElement.addEventListener('hidden.bs.modal', () => {
+        formCep.reset();
+        feedbackCep.classList.add('d-none');
+        resultadoEndereco.classList.add('d-none');
+    });
+
+    // 2. Máscara automática para o CEP (00000-000)
+    inputCep.addEventListener('input', (e) => {
+        let valor = e.target.value.replace(/\D/g, ''); // Remove tudo que não é número
+        if (valor.length > 5) {
+            valor = valor.replace(/^(\d{5})(\d)/, '$1-$2');
+        }
+        e.target.value = valor;
+    });
+
+    // 3. Intercepta o envio do formulário e busca na ViaCEP
+    formCep.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Reseta estados anteriores
+        feedbackCep.classList.add('d-none');
+        resultadoEndereco.classList.add('d-none');
+
+        const cepLimpo = inputCep.value.replace(/\D/g, '');
+
+        // Validação básica de tamanho
+        if (cepLimpo.length !== 8) {
+            mostrarErro('Por favor, digite um CEP válido com 8 dígitos.');
+            return;
+        }
+
+        // Estado de carregamento no botão
+        btnBuscarCep.disabled = true;
+        btnBuscarCep.textContent = 'Buscando...';
+
+        try {
+            const response = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+            
+            if (!response.ok) {
+                throw new Error('Erro na comunicação com o servidor.');
+            }
+
+            const dados = await response.json();
+
+            // A API ViaCEP retorna { erro: true } quando o CEP tem 8 dígitos mas não existe
+            if (dados.erro) {
+                mostrarErro('CEP não encontrado. Verifique o número digitado.');
+                return;
+            }
+
+            // Monta e exibe o endereço
+            const logradouro = dados.logradouro ? `${dados.logradouro}, ` : '';
+            const bairro = dados.bairro ? `${dados.bairro} - ` : '';
+            
+            textoEndereco.innerHTML = `
+                <strong>${logradouro}${bairro}${dados.localidade}/${dados.uf}</strong><br>
+                CEP: ${dados.cep}
+            `;
+
+            // Chama sua função de cálculo de frete passando o estado (UF) ou CEP
+            calcularValorFrete(dados);
+
+            resultadoEndereco.classList.remove('d-none');
+
+        } catch (error) {
+            mostrarErro('Não foi possível consultar o CEP no momento. Tente novamente.');
+            console.error(error);
+        } finally {
+            btnBuscarCep.disabled = false;
+            btnBuscarCep.textContent = 'Buscar';
+        }
+    });
+
+    function mostrarErro(mensagem) {
+        feedbackCep.textContent = mensagem;
+        feedbackCep.classList.remove('d-none');
+    }
+
+    // 4. Gancho para o próximo passo (o que acontece depois de mostrar o endereço)
+    function calcularValorFrete(dadosEndereco) {
+        // Exemplo simples baseado na UF retornada pela ViaCEP
+        if (dadosEndereco.uf === 'RS') {
+            opcoesFrete.innerHTML = 'Frete Fixo Regional: R$ 15,00 (Entrega em até 2 dias úteis)';
+        } else {
+            opcoesFrete.innerHTML = 'Frete Nacional: R$ 28,90 (Entrega em até 6 dias úteis)';
+        }
+    }
+});
+
 // Inicializa funções conforme a página aberta
 carregarCategorias();
 carregarProdutos();

@@ -157,13 +157,55 @@
 
                 <button
                     type="button"
-                    id="btnDetalhesGrafico"
+                    id="btnCalculoFrete"
                     class="btn btn-warning btn-detalhes-brilho d-inline-flex align-items-center ms-3"
                     data-bs-toggle="modal"
-                    data-bs-target="#modalDetalhesCatalogo"
-                    aria-label="Ver detalhes e gráficos do catálogo">
+                    data-bs-target="#modalCalculoFrete"
+                    aria-label="Calcular frete pelo CEP">
                     <span>Calcular Frete</span>
                 </button>
+            </div>
+        </div>
+
+        <!-------------------- Modal do frete--------------------->
+        <div class="modal fade" id="modalCalculoFrete" tabindex="-1" aria-labelledby="modalFreteLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalFreteLabel">Calcular Frete</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="formCep">
+                            <label for="inputCep" class="form-label">Digite seu CEP:</label>
+                            <div class="input-group mb-3">
+                                <input 
+                                    type="text" 
+                                    class="form-control" 
+                                    id="inputCep" 
+                                    placeholder="00000-000" 
+                                    maxlength="9" 
+                                    required>
+                                <button class="btn btn-primary" type="submit" id="btnBuscarCep">
+                                    Buscar
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Feedback de erro ou carregamento -->
+                        <div id="feedbackCep" class="text-danger small mb-2 d-none"></div>
+
+                        <!-- Área onde o endereço será exibido -->
+                        <div id="resultadoEndereco" class="alert alert-light border d-none" role="alert">
+                            <h6 class="alert-heading mb-1">Endereço encontrado:</h6>
+                            <p class="mb-0 small" id="textoEndereco"></p>
+                            <hr class="my-2">
+                            <div id="opcoesFrete" class="small fw-bold text-success">
+                                <!-- Aqui você pode injetar o cálculo de valor/prazo depois -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
