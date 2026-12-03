@@ -17,6 +17,7 @@ comercio que deseja vender online.
 
 #### Integrações
 - **DummyJSON API** -> Estrutura semântica, estilação customizada e lógica da aplicação.
+- **ViaCep API** -> Busca de endereço, lógica para cálculo de frete e estilização
 
 #### Outras Ferramentas
 - **Git & GitHub** → Controle de versão e hospedagem do repositório.
